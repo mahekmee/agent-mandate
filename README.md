@@ -4,7 +4,7 @@
 >
 > **Demo video (2 min, real Claude agent):** https://youtu.be/LHM6y6nh51s
 > **Live demo**: https://agent-mandate-3ztp.onrender.com/
-> **Admin token for the demo**: REDACTED
+> **Admin access**: set `MANDATE_ADMIN_TOKEN` on the server (see deployment below); no token is published here.
 
 AI agents are starting to shop, book and pay for people. They do it with the tools we built for humans: a saved card, an API key, a password. That gives an agent **all of your authority, with no limits, no proof of who it acts for, and no way to take it back.** One prompt injection on a product page, one leaked log file or one runaway loop, and the money is gone.
 

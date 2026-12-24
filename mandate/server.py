@@ -4,6 +4,7 @@ Run:  uvicorn mandate.server:app --port 8000
 """
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 
@@ -19,6 +20,18 @@ from .authority.store import Store
 from .merchant.app import build_router
 
 WEB = Path(__file__).parent / "web"
+
+# SHA-256 of a demo admin token that was accidentally published in an earlier README.
+# If MANDATE_ADMIN_TOKEN is still set to that value, treat it as unset: the token is refused
+# (remote admin requests get 401) until a fresh token is configured on the server.
+_LEAKED_DEMO_TOKEN_SHA256 = "17cdd61ac4322fc59ad37d8feae343695c2f4879dd013188d5bd0fd028504b77"
+
+
+def _configured_admin_token() -> str:
+    token = os.environ.get("MANDATE_ADMIN_TOKEN", "")
+    if token and hashlib.sha256(token.encode()).hexdigest() == _LEAKED_DEMO_TOKEN_SHA256:
+        return ""
+    return token
 
 
 class AgentIn(BaseModel):
@@ -61,7 +74,7 @@ class AuthorizeIn(BaseModel):
 
 def create_app(db_path: str | None = None, admin_token: str | None = None) -> FastAPI:
     db_path = db_path or os.environ.get("MANDATE_DB", "mandate.db")
-    admin_token = admin_token if admin_token is not None else os.environ.get("MANDATE_ADMIN_TOKEN", "")
+    admin_token = admin_token if admin_token is not None else _configured_admin_token()
     authority = Authority(Store(db_path), issuer=os.environ.get("MANDATE_ISSUER", "mandate-authority"),
                           principal=os.environ.get("MANDATE_PRINCIPAL", "Demo User"))
 

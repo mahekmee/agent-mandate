@@ -1,9 +1,11 @@
+import hashlib
 import json
 import time
 
 import pytest
 from fastapi.testclient import TestClient
 
+from mandate import server
 from mandate.agent.sdk import AgentIdentity, body_bytes, quote, verify_receipt
 from mandate.merchant.app import CATALOG
 from mandate.server import create_app
@@ -196,6 +198,16 @@ def test_admin_token_required_when_set():
     c = TestClient(create_app(db_path=":memory:", admin_token="s3cret"))
     assert c.get("/v1/admin/state").status_code == 401
     assert c.get("/v1/admin/state", headers={"X-Admin-Token": "s3cret"}).status_code == 200
+
+
+def test_previously_published_demo_token_is_refused(monkeypatch):
+    leaked = "demo-token-value"
+    monkeypatch.setenv("MANDATE_ADMIN_TOKEN", leaked)
+    monkeypatch.setattr(server, "_LEAKED_DEMO_TOKEN_SHA256", hashlib.sha256(leaked.encode()).hexdigest())
+    assert server._configured_admin_token() == ""
+    c = TestClient(create_app(db_path=":memory:"), client=("198.51.100.10", 50000))
+    assert c.get("/v1/admin/state").status_code == 401
+    assert c.get("/v1/admin/state", headers={"X-Admin-Token": leaked}).status_code == 401
 
 
 def test_concurrent_spend_cannot_exceed_budget(env):
